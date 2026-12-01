@@ -5,7 +5,7 @@ Here, we use [`maturin`][maturin] for building Python wheels and
 
 Running `nox` inside this directory creates a virtualenv,
 installs Python dependencies and the extension into it
-and executes the tests from `tests/test_exp.py`.
+and executes the tests from `tests/test_ext.py`.
 
 By running
 ```bash
