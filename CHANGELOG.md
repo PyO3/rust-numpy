@@ -1,6 +1,7 @@
 # Changelog
 
 - Unreleased
+  - Fix unsoundness when attempting to create a view to a numpy array with strides that are not a multiple of the element size ([#578](https://github.com/PyO3/rust-numpy/pull/578))
   - Add `experimental-inspect` feature: arrays are typed as `numpy.typing.NDArray[numpy.<scalar>]` in PyO3-generated stubs ([#580](https://github.com/PyO3/rust-numpy/pull/580))
 
 - v0.30.0
