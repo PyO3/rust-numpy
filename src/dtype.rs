@@ -694,15 +694,23 @@ mod tests {
         use crate::{PyArrayDescr, PyUntypedArray, random::PyBitGenerator};
         use pyo3::PyTypeInfo;
 
+        fn resolve<'py>(py: Python<'py>, hint: &str) -> Bound<'py, PyAny> {
+            let (module, name) = hint.rsplit_once('.').unwrap();
+            py.import(module).unwrap().getattr(name).unwrap()
+        }
         // each hint must name, in the installed numpy, the type object it describes
         fn assert_names(hint: pyo3::inspect::PyStaticExpr, ty: &Bound<'_, PyAny>) {
             let hint = hint.to_string();
-            let (module, name) = hint.rsplit_once('.').unwrap();
-            let named = ty.py().import(module).unwrap().getattr(name).unwrap();
-            assert!(named.is(ty), "{hint}");
+            assert!(resolve(ty.py(), &hint).is(ty), "{hint}");
         }
+        // scalar hints only need to name an equivalent dtype: numpy 1 has distinct same-size
+        // scalar types, e.g. on 32-bit Windows `intp` is `intc` while `isize` maps to `int_`
         macro_rules! check_all {
-            ($($ty:ty),+) => { Python::attach(|py| { $(assert_names(<$ty>::DTYPE_HINT, dtype::<$ty>(py).typeobj().as_any());)+ }) };
+            ($($ty:ty),+) => { Python::attach(|py| { $(
+                let hint = <$ty>::DTYPE_HINT.to_string();
+                let named = PyArrayDescr::new(py, resolve(py, &hint)).unwrap();
+                assert!(named.is_equiv_to(&dtype::<$ty>(py)), "{hint}");
+            )+ }) };
         }
         check_all!(bool, i8, i16, i32, i64, u8, u16, u32, u64, isize, usize);
         check_all!(f32, f64, Complex32, Complex64, Py<PyAny>);
