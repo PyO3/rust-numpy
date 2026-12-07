@@ -299,7 +299,7 @@ impl BitGenerator {
 #[cfg(feature = "rand_core")]
 impl rand_core::TryRng for BitGenerator {
     type Error = std::convert::Infallible;
-    
+
     fn try_next_u32(&mut self) -> Result<u32, std::convert::Infallible> {
         Ok(BitGenerator::next_u32(self))
     }
