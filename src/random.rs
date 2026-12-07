@@ -94,8 +94,6 @@
 //! [bg]: https://numpy.org/doc/stable//reference/random/bit_generators/generated/numpy.random.BitGenerator.html
 //! [ext]: https://numpy.org/doc/stable/reference/random/extending.html
 
-#[cfg(feature = "rand_core")]
-use std::convert::Infallible;
 use std::ptr::NonNull;
 
 use pyo3::{
@@ -300,15 +298,15 @@ impl BitGenerator {
 
 #[cfg(feature = "rand_core")]
 impl rand_core::TryRng for BitGenerator {
-    type Error = Infallible;
+    type Error = std::convert::Infallible;
     
-    fn try_next_u32(&mut self) -> Result<u32, Infallible> {
+    fn try_next_u32(&mut self) -> Result<u32, std::convert::Infallible> {
         Ok(BitGenerator::next_u32(self))
     }
-    fn try_next_u64(&mut self) -> Result<u64, Infallible> {
+    fn try_next_u64(&mut self) -> Result<u64, std::convert::Infallible> {
         Ok(BitGenerator::next_u64(self))
     }
-    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Infallible> {
+    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), std::convert::Infallible> {
         rand_core::utils::fill_bytes_via_next_word(dst, || self.try_next_u64());
         Ok(())
     }
