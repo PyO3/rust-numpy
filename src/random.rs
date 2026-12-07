@@ -45,7 +45,7 @@
 //! ```
 //!
 //! With the `rand` crate installed, you can also use its `Rng` APIs on any generator,
-//! since [`BitGenerator`] implements [`rand_core::RngCore`].
+//! since [`BitGenerator`] implements [`rand_core::Rng`].
 //!
 //! ```
 //! use pyo3::prelude::*;
@@ -94,6 +94,8 @@
 //! [bg]: https://numpy.org/doc/stable//reference/random/bit_generators/generated/numpy.random.BitGenerator.html
 //! [ext]: https://numpy.org/doc/stable/reference/random/extending.html
 
+#[cfg(feature = "rand_core")]
+use std::convert::Infallible;
 use std::ptr::NonNull;
 
 use pyo3::{
@@ -297,15 +299,18 @@ impl BitGenerator {
 }
 
 #[cfg(feature = "rand_core")]
-impl rand_core::RngCore for BitGenerator {
-    fn next_u32(&mut self) -> u32 {
-        BitGenerator::next_u32(self)
+impl rand_core::TryRng for BitGenerator {
+    type Error = Infallible;
+    
+    fn try_next_u32(&mut self) -> Result<u32, Infallible> {
+        Ok(BitGenerator::next_u32(self))
     }
-    fn next_u64(&mut self) -> u64 {
-        BitGenerator::next_u64(self)
+    fn try_next_u64(&mut self) -> Result<u64, Infallible> {
+        Ok(BitGenerator::next_u64(self))
     }
-    fn fill_bytes(&mut self, dst: &mut [u8]) {
-        rand_core::impls::fill_bytes_via_next(self, dst)
+    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Infallible> {
+        rand_core::utils::fill_bytes_via_next_word(dst, || self.try_next_u64());
+        Ok(())
     }
 }
 
@@ -367,7 +372,7 @@ mod tests {
     #[cfg(feature = "rand_core")]
     #[test]
     fn rand() -> PyResult<()> {
-        use rand::Rng as _;
+        use rand::RngExt as _;
 
         Python::attach(|py| {
             let seq_owned: Vec<bool> = get_owned(py)?
