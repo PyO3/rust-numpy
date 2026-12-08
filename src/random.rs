@@ -44,12 +44,12 @@
 //! # Ok::<(), PyErr>(())
 //! ```
 //!
-//! With the `rand` crate installed, you can also use its `Rng` APIs on any generator,
+//! With the `rand` crate installed, you can also use its `RngExt` APIs on any generator,
 //! since [`BitGenerator`] implements [`rand_core::Rng`].
 //!
 //! ```
 //! use pyo3::prelude::*;
-//! use rand::Rng as _;
+//! use rand::RngExt as _;
 //! use numpy::random::{BitGenerator, BitGeneratorKind::SFC64};
 //!
 //! let mut bitgen = Python::attach(|py| BitGenerator::new(py, SFC64))?;
@@ -64,7 +64,7 @@
 //!
 //! ```
 //! # use pyo3::prelude::*;
-//! # use rand::Rng as _;
+//! # use rand::RngExt as _;
 //! use numpy::{PyArray2, PyArrayMethods as _};
 //! # use numpy::random::{BitGenerator, PyBitGenerator, PyBitGeneratorMethods as _};
 //! # fn default_bit_gen<'py>(py: Python<'py>) -> PyResult<Bound<'py, PyBitGenerator>> {
