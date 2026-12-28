@@ -1,6 +1,7 @@
 # Changelog
 
 - Unreleased
+  - Fix unsoundness when accessing elements of an array whose `dtype` was changed from Python after a typed `PyArray` handle was created ([#583](https://github.com/PyO3/rust-numpy/issues/583))
   - Fix unsoundness when attempting to create a view to a numpy array with strides that are not a multiple of the element size ([#578](https://github.com/PyO3/rust-numpy/pull/578))
   - bump `rand_core` optional dependency to 0.10 ([#582](https://github.com/PyO3/rust-numpy/pull/582))
 

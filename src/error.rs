@@ -17,6 +17,8 @@ pub(crate) const MAX_DIMENSIONALITY_ERR: &str = "unexpected dimensionality: NumP
 pub(crate) const UNSUPPORTED_STRIDES_ERR: &str =
     "arrays with strides that are not a multiple of the element size are currently unsupported.";
 
+pub(crate) const DTYPE_MISMATCH_ERR: &str = "dtype mismatch: The dtype of the array no longer matches the element type expected by `PyArray`. It may have been changed from Python.";
+
 pub(crate) const DIMENSIONALITY_MISMATCH_ERR: &str = "inconsistent dimensionalities: The dimensionality expected by `PyArray` does not match that given by NumPy.\nPlease report a bug against the `rust-numpy` crate.";
 
 macro_rules! impl_pyerr {
