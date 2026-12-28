@@ -6,7 +6,7 @@ use numpy::{
     npyffi::{_PyArray_GET_ITEM_DATA, NPY_ARRAY_WRITEABLE},
 };
 use pyo3::{
-    Py, Python, pyclass, pymethods,
+    Bound, Py, Python, pyclass, pymethods,
     types::{IntoPyDict, PyAnyMethods},
 };
 
@@ -561,5 +561,91 @@ fn matrix_from_numpy() {
             >,
         > = array.try_as_matrix();
         assert!(matrix.is_none());
+    });
+}
+
+// Regression tests for https://github.com/PyO3/rust-numpy/issues/583:
+// Python can change the `dtype` of an array after a typed `PyArray<T, D>` handle was created.
+fn change_dtype(py: Python<'_>, array: &Bound<'_, PyArray1<f32>>, dtype: &str) {
+    let locals = [("array", array)].into_py_dict(py).unwrap();
+    let code = match dtype {
+        "u1" => c"array.dtype = 'u1'",
+        "i4" => c"array.dtype = 'i4'",
+        "f4" => c"array.dtype = 'f4'",
+        _ => unreachable!(),
+    };
+    py.run(code, None, Some(&locals)).unwrap();
+}
+
+#[test]
+fn slices_reject_dtype_changed_to_smaller_itemsize() {
+    Python::attach(|py| {
+        let array = PyArray1::<f32>::zeros(py, 4, false);
+        change_dtype(py, &array, "u1");
+        // The shape is now (16,), so a `&[f32]` of that length would span 64 bytes
+        // over the original 16-byte buffer.
+        assert_eq!(array.shape(), [16]);
+
+        let readonly = array.readonly();
+        assert!(readonly.as_slice().is_err());
+        drop(readonly);
+
+        let mut readwrite = array.readwrite();
+        assert!(readwrite.as_slice().is_err());
+        assert!(readwrite.as_slice_mut().is_err());
+        drop(readwrite);
+
+        assert!(array.to_vec().is_err());
+        assert_eq!(array.get_owned(15), None);
+    });
+}
+
+#[test]
+fn slices_reject_dtype_changed_to_same_itemsize() {
+    Python::attach(|py| {
+        let array = PyArray1::<f32>::zeros(py, 4, false);
+        change_dtype(py, &array, "i4");
+        assert_eq!(array.shape(), [4]);
+
+        let readonly = array.readonly();
+        assert!(readonly.as_slice().is_err());
+        drop(readonly);
+
+        let mut readwrite = array.readwrite();
+        assert!(readwrite.as_slice_mut().is_err());
+    });
+}
+
+#[test]
+#[should_panic(expected = "dtype mismatch")]
+fn as_array_panics_when_dtype_changed_to_same_itemsize() {
+    Python::attach(|py| {
+        let array = PyArray1::<f32>::zeros(py, 4, false);
+        change_dtype(py, &array, "i4");
+
+        let _view = array.readonly().as_array();
+    });
+}
+
+#[test]
+#[should_panic(expected = "dtype mismatch")]
+fn as_array_mut_panics_when_dtype_changed_to_same_itemsize() {
+    Python::attach(|py| {
+        let array = PyArray1::<f32>::zeros(py, 4, false);
+        change_dtype(py, &array, "i4");
+
+        let _view = array.readwrite().as_array_mut();
+    });
+}
+
+#[test]
+fn slices_accept_dtype_reset_to_original() {
+    Python::attach(|py| {
+        let array = PyArray1::<f32>::zeros(py, 4, false);
+        change_dtype(py, &array, "u1");
+        change_dtype(py, &array, "f4");
+
+        assert_eq!(array.readonly().as_slice().unwrap(), &[0.0; 4]);
+        assert_eq!(array.readwrite().as_slice_mut().unwrap(), &mut [0.0; 4]);
     });
 }

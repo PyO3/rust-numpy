@@ -761,7 +761,9 @@ pub trait PyArrayMethods<'py, T, D>: PyUntypedArrayMethods<'py> + Sized {
         D: Dimension,
     {
         let len = self.len();
-        if len == 0 {
+        if !has_matching_dtype::<T, _>(self) {
+            Err(AsSliceError)
+        } else if len == 0 {
             // We can still produce a slice over zero objects regardless of whether
             // the underlying pointer is aligned or not.
             Ok(&[])
@@ -791,7 +793,9 @@ pub trait PyArrayMethods<'py, T, D>: PyUntypedArrayMethods<'py> + Sized {
         D: Dimension,
     {
         let len = self.len();
-        if len == 0 {
+        if !has_matching_dtype::<T, _>(self) {
+            Err(AsSliceError)
+        } else if len == 0 {
             // We can still produce a slice over zero objects regardless of whether
             // the underlying pointer is aligned or not.
             Ok(&mut [])
@@ -931,6 +935,11 @@ pub trait PyArrayMethods<'py, T, D>: PyUntypedArrayMethods<'py> + Sized {
         D: Dimension,
         Idx: NpyIndex<Dim = D>,
     {
+        assert!(
+            has_matching_dtype::<T, _>(self),
+            "{}",
+            crate::error::DTYPE_MISMATCH_ERR
+        );
         let offset = index.get_unchecked::<T>(self.strides());
         // SAFETY: valid index is promised by the caller
         unsafe { self.data().offset(offset).cast() }
@@ -1361,8 +1370,27 @@ pub trait PyArray0Methods<'py, T>: PyArrayMethods<'py, T, Ix0> {
     where
         T: Element + Copy,
     {
+        assert!(
+            has_matching_dtype::<T, _>(self),
+            "{}",
+            crate::error::DTYPE_MISMATCH_ERR
+        );
         unsafe { *self.data() }
     }
+}
+
+/// Returns `true` if the array's current `dtype` still matches the element type `T`.
+///
+/// The `dtype` of an array is only checked when a `PyArray<T, D>` is extracted, but Python can
+/// reassign it afterwards (e.g. via the deprecated `ndarray.dtype` setter). Interpreting the
+/// buffer as `T` after such a change can be unsound, for example when the new `dtype` has a
+/// smaller item size, so the shape grows while the buffer keeps its size.
+fn has_matching_dtype<'py, T, A>(slf: &A) -> bool
+where
+    T: Element,
+    A: PyUntypedArrayMethods<'py> + ?Sized,
+{
+    slf.dtype().is_equiv_to(&T::get_dtype(slf.dtype().py()))
 }
 
 #[inline(always)]
@@ -1372,6 +1400,9 @@ where
     D: Dimension,
     Idx: NpyIndex<Dim = D>,
 {
+    if !has_matching_dtype::<T, _>(slf) {
+        return None;
+    }
     let offset = index.get_checked::<T>(slf.shape(), slf.strides())?;
     Some(unsafe { slf.data().offset(offset) })
 }
@@ -1421,6 +1452,12 @@ where
         (shape.strides(new_strides), inverted_axes, data_ptr)
     }
 
+    assert!(
+        has_matching_dtype::<T, _>(slf),
+        "{}",
+        crate::error::DTYPE_MISMATCH_ERR
+    );
+
     let (shape, mut inverted_axes, data_ptr) = inner(
         slf.shape(),
         slf.strides(),
@@ -1452,6 +1489,10 @@ where
     RStride: nalgebra::Dim,
     CStride: nalgebra::Dim,
 {
+    if !has_matching_dtype::<N, _>(slf) {
+        return None;
+    }
+
     let ndim = slf.ndim();
     let shape = slf.shape();
     let strides = slf.strides();
