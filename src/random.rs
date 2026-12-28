@@ -48,6 +48,10 @@
 //! since [`BitGenerator`] implements [`rand_core::Rng`].
 //!
 //! ```
+//! # #[cfg(not(feature = "rand_core"))]
+//! # fn main() {}
+//! # #[cfg(feature = "rand_core")]
+//! # fn main() -> Result<(), pyo3::PyErr> {
 //! use pyo3::prelude::*;
 //! use rand::RngExt as _;
 //! use numpy::random::{BitGenerator, BitGeneratorKind::SFC64};
@@ -56,13 +60,17 @@
 //! if bitgen.random_ratio(1, 1_000_000) {
 //!     println!("a sure thing");
 //! };
-//! # Ok::<(), PyErr>(())
+//! # Ok::<(), PyErr>(()) }
 //! ```
 //!
 //! Using `spawn`, you can create multiple [`BitGenerator`]s to generate random numbers truly in parallel,
 //! all without being attached to the interpreter runtime:
 //!
 //! ```
+//! # #[cfg(not(feature = "rand_core"))]
+//! # fn main() {}
+//! # #[cfg(feature = "rand_core")]
+//! # fn main() -> Result<(), pyo3::PyErr> {
 //! # use pyo3::prelude::*;
 //! # use rand::RngExt as _;
 //! use numpy::{PyArray2, PyArrayMethods as _};
@@ -88,7 +96,7 @@
 //!     println!("Now filled: {arr:?}");
 //!     Ok(())
 //! })?;
-//! # Ok::<(), PyErr>(())
+//! # Ok::<(), PyErr>(()) }
 //! ```
 //!
 //! [bg]: https://numpy.org/doc/stable//reference/random/bit_generators/generated/numpy.random.BitGenerator.html
