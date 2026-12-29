@@ -41,7 +41,7 @@ jobs:
             "3.14t",
             "3.15",
             "3.15t",
-            "pypy-3.11",
+            "pypy-3.12",
           ]
         platform:
           [
@@ -79,7 +79,7 @@ jobs:
           - python-version: "3.9"
             platform: { os: "ubuntu-latest", python-architecture: "x64", rust-target: "x86_64-unknown-linux-gnu" }
           # no 32 bit windows PyPy
-          - python-version: pypy-3.11
+          - python-version: pypy-3.12
             platform: { os: "windows-latest", python-architecture: "x86", rust-target: "i686-pc-windows-msvc" }
           # free-threaded on 32bit only supported on 3.15+
           - python-version: 3.14t
@@ -108,7 +108,14 @@ jobs:
         if: ${{ endsWith(matrix.python-version, 't') }}
         run: |
           cargo test --all-features -F pyo3/abi3t
+      - name: Check PyPy compilation
+        if: ${{ startsWith(matrix.python-version, 'pypy') }}
+        run: |
+          cargo check --tests --all-features
+          cargo build --manifest-path examples/simple/Cargo.toml
       - name: Test example
+        # Not on PyPy, no published wheels
+        if: ${{ !startsWith(matrix.python-version, 'pypy') }}
         run: |
           uvx nox -f examples/simple/noxfile.py
     env:
@@ -116,6 +123,7 @@ jobs:
       CARGO_BUILD_TARGET: ${{ matrix.platform.rust-target }}
       RUST_BACKTRACE: 1
       UV_SYSTEM_PYTHON: true
+      UV_NO_BUILD_PACKAGE: "numpy"
       NOX_DEFAULT_VENV_BACKEND: "uv"
 
   test-numpy1:
@@ -184,6 +192,7 @@ jobs:
       CARGO_TERM_VERBOSE: true
       CARGO_BUILD_TARGET: ${{ matrix.platform.rust-target }}
       RUST_BACKTRACE: 1
+      PIP_ONLY_BINARY: "numpy"
 
   cross-build:
     runs-on: ubuntu-latest
