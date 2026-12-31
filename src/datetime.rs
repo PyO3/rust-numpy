@@ -155,6 +155,8 @@ impl<U: Unit> From<Datetime<U>> for i64 {
 
 unsafe impl<U: Unit> Element for Datetime<U> {
     const IS_COPY: bool = true;
+    const DTYPE_HINT: pyo3::inspect::PyStaticExpr =
+        pyo3::type_hint_identifier!("numpy", "datetime64");
 
     fn get_dtype(py: Python<'_>) -> Bound<'_, PyArrayDescr> {
         static DTYPES: TypeDescriptors = unsafe { TypeDescriptors::new(NPY_TYPES::NPY_DATETIME) };
@@ -192,6 +194,8 @@ impl<U: Unit> From<Timedelta<U>> for i64 {
 
 unsafe impl<U: Unit> Element for Timedelta<U> {
     const IS_COPY: bool = true;
+    const DTYPE_HINT: pyo3::inspect::PyStaticExpr =
+        pyo3::type_hint_identifier!("numpy", "timedelta64");
 
     fn get_dtype(py: Python<'_>) -> Bound<'_, PyArrayDescr> {
         static DTYPES: TypeDescriptors = unsafe { TypeDescriptors::new(NPY_TYPES::NPY_TIMEDELTA) };

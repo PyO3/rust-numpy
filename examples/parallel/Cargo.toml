@@ -13,4 +13,8 @@ blas-src = { version = "0.14", features = ["openblas"] }
 ndarray = { version = "0.17", features = ["blas", "rayon"] }
 numpy = { path = "../.." }
 openblas-src = { version = "0.10", features = ["cblas", "system"] }
-pyo3 = { version = "0.30.0", features = ["multiple-pymethods"] }
+pyo3 = { version = "0.31.0-dev", features = ["multiple-pymethods"] }
+
+
+[patch.crates-io]
+pyo3 = { git = "https://github.com/PyO3/pyo3", branch="main" }

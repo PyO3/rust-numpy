@@ -53,7 +53,6 @@ pub struct PyArrayDescr(PyAny);
 pyobject_native_type_named!(PyArrayDescr);
 
 unsafe impl PyTypeInfo for PyArrayDescr {
-    #[cfg(feature = "experimental-inspect")]
     const TYPE_HINT: pyo3::inspect::PyStaticExpr = pyo3::type_hint_identifier!("numpy", "dtype");
 
     #[inline]
@@ -477,7 +476,6 @@ pub unsafe trait Element: Sized + Send + Sync {
     const IS_COPY: bool;
 
     /// NumPy scalar type for `numpy.typing.NDArray[...]` stubs; `typing.Any` if not fixed.
-    #[cfg(feature = "experimental-inspect")]
     const DTYPE_HINT: pyo3::inspect::PyStaticExpr = pyo3::type_hint_identifier!("typing", "Any");
 
     /// Returns the associated type descriptor ("dtype") for the given element type.
@@ -590,7 +588,6 @@ macro_rules! impl_element_scalar {
         $(#[$meta])*
         unsafe impl Element for $ty {
             const IS_COPY: bool = true;
-            #[cfg(feature = "experimental-inspect")]
             const DTYPE_HINT: pyo3::inspect::PyStaticExpr = pyo3::type_hint_identifier!("numpy", $hint);
 
             fn get_dtype(py: Python<'_>) -> Bound<'_, PyArrayDescr> {
@@ -647,7 +644,6 @@ impl_element_scalar!(usize => "uintp", isize => "intp");
 
 unsafe impl Element for Py<PyAny> {
     const IS_COPY: bool = false;
-    #[cfg(feature = "experimental-inspect")]
     const DTYPE_HINT: pyo3::inspect::PyStaticExpr = pyo3::type_hint_identifier!("numpy", "object_");
 
     fn get_dtype(py: Python<'_>) -> Bound<'_, PyArrayDescr> {
@@ -688,9 +684,10 @@ mod tests {
         });
     }
 
-    #[cfg(feature = "experimental-inspect")]
     #[test]
     fn test_type_hints() {
+        use crate::datetime::{Datetime, Timedelta, units};
+        use crate::strings::{PyFixedString, PyFixedUnicode};
         use crate::{PyArrayDescr, PyUntypedArray, random::PyBitGenerator};
         use pyo3::PyTypeInfo;
 
@@ -709,11 +706,14 @@ mod tests {
             ($($ty:ty),+) => { Python::attach(|py| { $(
                 let hint = <$ty>::DTYPE_HINT.to_string();
                 let named = PyArrayDescr::new(py, resolve(py, &hint)).unwrap();
-                assert!(named.is_equiv_to(&dtype::<$ty>(py)), "{hint}");
+                let ty = dtype::<$ty>(py);
+                assert!(named.eq(&ty.typeobj()).unwrap_or(false), "{hint}");
             )+ }) };
         }
         check_all!(bool, i8, i16, i32, i64, u8, u16, u32, u64, isize, usize);
         check_all!(f32, f64, Complex32, Complex64, Py<PyAny>);
+        check_all!(Datetime<units::Seconds>, Timedelta<units::Seconds>);
+        check_all!(PyFixedString<5>, PyFixedUnicode<5>);
         Python::attach(|py| {
             assert_names(
                 PyUntypedArray::TYPE_HINT,

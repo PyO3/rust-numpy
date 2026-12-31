@@ -149,7 +149,6 @@ pub struct PyBitGenerator(PyAny);
 impl DerefToPyAny for PyBitGenerator {}
 
 unsafe impl PyTypeInfo for PyBitGenerator {
-    #[cfg(feature = "experimental-inspect")]
     const TYPE_HINT: pyo3::inspect::PyStaticExpr =
         pyo3::type_hint_identifier!("numpy.random", "BitGenerator");
 

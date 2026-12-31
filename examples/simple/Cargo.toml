@@ -10,4 +10,7 @@ name = "rust_ext"
 
 [dependencies]
 numpy = { path = "../.." }
-pyo3 = { version = "0.30.0", features = ["abi3-py39"] }
+pyo3 = { version = "0.31.0-dev", features = ["abi3-py39"] }
+
+[patch.crates-io]
+pyo3 = { git = "https://github.com/PyO3/pyo3", branch="main" }
