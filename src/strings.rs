@@ -75,6 +75,7 @@ impl<const N: usize> From<[Py_UCS1; N]> for PyFixedString<N> {
 
 unsafe impl<const N: usize> Element for PyFixedString<N> {
     const IS_COPY: bool = true;
+    const DTYPE_HINT: pyo3::inspect::PyStaticExpr = pyo3::type_hint_identifier!("numpy", "bytes_");
 
     fn get_dtype(py: Python<'_>) -> Bound<'_, PyArrayDescr> {
         static DTYPES: TypeDescriptors = TypeDescriptors::new();
@@ -148,6 +149,7 @@ impl<const N: usize> From<[Py_UCS4; N]> for PyFixedUnicode<N> {
 
 unsafe impl<const N: usize> Element for PyFixedUnicode<N> {
     const IS_COPY: bool = true;
+    const DTYPE_HINT: pyo3::inspect::PyStaticExpr = pyo3::type_hint_identifier!("numpy", "str_");
 
     fn get_dtype(py: Python<'_>) -> Bound<'_, PyArrayDescr> {
         static DTYPES: TypeDescriptors = TypeDescriptors::new();

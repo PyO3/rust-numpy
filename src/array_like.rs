@@ -140,6 +140,8 @@ where
     Vec<T>: FromPyObject<'a, 'py>,
 {
     type Error = PyErr;
+    const INPUT_TYPE: pyo3::inspect::PyStaticExpr =
+        pyo3::type_hint_identifier!("numpy.typing", "ArrayLike");
 
     fn extract(ob: Borrowed<'a, 'py, PyAny>) -> PyResult<Self> {
         if let Ok(array) = ob.cast::<PyArray<T, D>>() {
