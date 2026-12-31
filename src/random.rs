@@ -44,27 +44,35 @@
 //! # Ok::<(), PyErr>(())
 //! ```
 //!
-//! With the `rand` crate installed, you can also use its `Rng` APIs on any generator,
-//! since [`BitGenerator`] implements [`rand_core::RngCore`].
+//! With the `rand` crate installed, you can also use its `RngExt` APIs on any generator,
+//! since [`BitGenerator`] implements [`rand_core::Rng`].
 //!
 //! ```
+//! # #[cfg(not(feature = "rand_core"))]
+//! # fn main() {}
+//! # #[cfg(feature = "rand_core")]
+//! # fn main() -> Result<(), pyo3::PyErr> {
 //! use pyo3::prelude::*;
-//! use rand::Rng as _;
+//! use rand::RngExt as _;
 //! use numpy::random::{BitGenerator, BitGeneratorKind::SFC64};
 //!
 //! let mut bitgen = Python::attach(|py| BitGenerator::new(py, SFC64))?;
 //! if bitgen.random_ratio(1, 1_000_000) {
 //!     println!("a sure thing");
 //! };
-//! # Ok::<(), PyErr>(())
+//! # Ok::<(), PyErr>(()) }
 //! ```
 //!
 //! Using `spawn`, you can create multiple [`BitGenerator`]s to generate random numbers truly in parallel,
 //! all without being attached to the interpreter runtime:
 //!
 //! ```
+//! # #[cfg(not(feature = "rand_core"))]
+//! # fn main() {}
+//! # #[cfg(feature = "rand_core")]
+//! # fn main() -> Result<(), pyo3::PyErr> {
 //! # use pyo3::prelude::*;
-//! # use rand::Rng as _;
+//! # use rand::RngExt as _;
 //! use numpy::{PyArray2, PyArrayMethods as _};
 //! # use numpy::random::{BitGenerator, PyBitGenerator, PyBitGeneratorMethods as _};
 //! # fn default_bit_gen<'py>(py: Python<'py>) -> PyResult<Bound<'py, PyBitGenerator>> {
@@ -88,7 +96,7 @@
 //!     println!("Now filled: {arr:?}");
 //!     Ok(())
 //! })?;
-//! # Ok::<(), PyErr>(())
+//! # Ok::<(), PyErr>(()) }
 //! ```
 //!
 //! [bg]: https://numpy.org/doc/stable//reference/random/bit_generators/generated/numpy.random.BitGenerator.html
@@ -301,15 +309,18 @@ impl BitGenerator {
 }
 
 #[cfg(feature = "rand_core")]
-impl rand_core::RngCore for BitGenerator {
-    fn next_u32(&mut self) -> u32 {
-        BitGenerator::next_u32(self)
+impl rand_core::TryRng for BitGenerator {
+    type Error = std::convert::Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, std::convert::Infallible> {
+        Ok(BitGenerator::next_u32(self))
     }
-    fn next_u64(&mut self) -> u64 {
-        BitGenerator::next_u64(self)
+    fn try_next_u64(&mut self) -> Result<u64, std::convert::Infallible> {
+        Ok(BitGenerator::next_u64(self))
     }
-    fn fill_bytes(&mut self, dst: &mut [u8]) {
-        rand_core::impls::fill_bytes_via_next(self, dst)
+    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), std::convert::Infallible> {
+        rand_core::utils::fill_bytes_via_next_word(dst, || self.try_next_u64());
+        Ok(())
     }
 }
 
@@ -371,7 +382,7 @@ mod tests {
     #[cfg(feature = "rand_core")]
     #[test]
     fn rand() -> PyResult<()> {
-        use rand::Rng as _;
+        use rand::RngExt as _;
 
         Python::attach(|py| {
             let seq_owned: Vec<bool> = get_owned(py)?
